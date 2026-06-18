@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Informasi PPKS Dinsos - Pro Version</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Library Grafik Aktif -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <!-- ================= HALAMAN LOGIN UTAMA ================= -->
+    <div id="auth-login-screen" class="login-page-overlay">
+        <div class="login-card">
+            <div class="login-card-header">
+                <h2>PPKS DINSOS HALTIM</h2>
+                <p>Sistem Informasi Verifikasi Pemerlu Pelayanan Kesejahteraan Sosial</p>
+            </div>
+            
+            <!-- Tab Pilihan Login -->
+            <div class="login-tabs">
+                <button type="button" id="tab-dinsos" class="tab-btn active" onclick="pilihTipeLogin('admin')">🏛️ Dinas Sosial</button>
+                <button type="button" id="tab-desa" class="tab-btn" onclick="pilihTipeLogin('desa')">🟢 Akun Desa</button>
+            </div>
+
+            <form id="main-form-login" onsubmit="prosesLoginAplikasi(event)">
+                <!-- Input Tipe Hidden untuk Menyimpan Pilihan Role -->
+                <input type="hidden" id="login-role-type" value="admin">
+
+                <div class="form-group" style="margin-bottom: 15px;">
+                    <label id="lbl-username" style="font-weight: 600; font-size: 13px;">Username Admin Pusat (Dinsos):</label>
+                    <input type="text" id="login-username" required placeholder="Contoh: admin">
+                </div>
+
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label style="font-weight: 600; font-size: 13px;">Password / Kata Sandi:</label>
+                    <input type="password" id="login-password" required placeholder="Masukkan password rahasia...">
+                </div>
+
+                <button type="submit" class="btn-login-submit">Masuk ke Sistem 🚀</button>
+            </form>
+            <div class="login-footer-info">
+                <p>Hak Cipta © 2026 Dinas Sosial Kabupaten. All Rights Reserved.</p>
+            </div>
+        </div>
+    </div>
+    <!-- ======================================================= -->
+
+    <header class="navbar">
+        <div class="logo-area">
+            <h2>DINAS SOSIAL HALMAHERA TIMUR <span style="font-size: 11px; background: #22c55e; padding: 2px 6px; border-radius: 4px; color: white; vertical-align: middle;">V2.0</span></h2>
+        </div>
+        <div class="user-area">
+            <div class="login-switcher" style="display: none;">
+                <!-- Disembunyikan karena sudah digantikan oleh Halaman Login Utama -->
+                <select id="current-user-session" onchange="authSessionChange(this.value)"></select>
+            </div>
+            <span class="notif-badge">🔔 <span id="notif-count">0</span></span>
+            <span class="user-profile-badge" id="display-user-role">Admin Dinsos</span>
+            <button onclick="prosesLogOutAplikasi()" style="background:#ef4444; color:white; border:none; padding:4px 10px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:12px; transition: 0.2s;">🚪 Keluar</button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <aside class="sidebar">
+            <nav>
+                <button class="nav-btn active" id="btn-nav-dashboard" onclick="switchPage('dashboard')">🏠 Dashboard</button>
+                <button class="nav-btn" id="btn-nav-verifikasi" onclick="switchPage('verifikasi')">✅ Data PPKS</button>
+                <button class="nav-btn" id="btn-nav-akun" onclick="switchPage('akun')">👥 Akun Desa</button>
+            </nav>
+        </aside>
+
+        <main class="content">
+            
+            <!-- HALAMAN DASHBOARD -->
+            <section id="page-dashboard" class="page-section active">
+                <div class="page-header">
+                    <h1 id="dashboard-title">Dashboard Pantauan Utama</h1>
+                    <p id="dashboard-subtitle">Ringkasan data PPKS real-time.</p>
+                </div>
+
+                <div class="card-grid">
+                    <div class="card card-blue">
+                        <h3>Total Data Terinput</h3>
+                        <p id="stat-total">0</p>
+                        <span id="stat-lbl-total">Jiwa Terdata</span>
+                    </div>
+                    <div class="card card-yellow">
+                        <h3>Belum Diverifikasi (Pending)</h3>
+                        <p id="stat-pending">0</p>
+                        <span>Butuh Validasi</span>
+                    </div>
+                    <div class="card card-green">
+                        <h3>Sudah Disetujui (Valid)</h3>
+                        <p id="stat-approved">0</p>
+                        <span>Masuk DTKS</span>
+                    </div>
+                </div>
+
+                <div class="analytics-grid" id="dashboard-analytics-section">
+                    <div class="analytics-box" id="gis-zone-box">
+                        <h3>🗺️ Sebaran Wilayah Kritis (Simulasi GIS)</h3>
+                        <div class="map-mock">
+                            <div class="map-zone red">Kec. Sukamaju (Tinggi PPKS)</div>
+                            <div class="map-zone yellow">Kec. Sukahening (Sedang)</div>
+                            <div class="map-zone green">Kec. Maju Jaya (Rendah)</div>
+                        </div>
+                    </div>
+                    <div class="analytics-box" style="grid-column: span 1;" id="chart-box-layout">
+                        <h3>📊 Proporsi Grafik Masalah PPKS</h3>
+                        <div class="chart-wrapper">
+                            <canvas id="chartKategori"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- HALAMAN VERIFIKASI & DATA PPKS -->
+            <section id="page-verifikasi" class="page-section">
+                <div class="page-header" style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h1 id="manajemen-data-title">Manajemen & Verifikasi Data PPKS</h1>
+                        <p id="manajemen-data-subtitle">Saring, validasi, atau ajukan data PPKS baru.</p>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn-success" style="background-color: #047857;" onclick="eksporDataCSV()">📊 Ekspor ke Excel/CSV</button>
+                        <button class="btn-add-main" onclick="openAddModal()">➕ Tambah Data PPKS</button>
+                    </div>
+                </div>
+
+                <div class="filter-panel" id="filter-area-wrapper">
+                    <div class="filter-group" id="filter-desa-group">
+                        <label>Filter Desa:</label>
+                        <select id="filter-desa" onchange="applyFilters()">
+                            <option value="Semua">-- Semua Desa --</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Kategori PPKS:</label>
+                        <select id="filter-kategori" onchange="applyFilters()">
+                            <option value="Semua">-- Semua Kategori --</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Status:</label>
+                        <select id="filter-status" onchange="applyFilters()">
+                            <option value="Semua">-- Semua Status --</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Disetujui">Disetujui</option>
+                            <option value="Ditolak">Ditolak</option>
+                        </select>
+                    </div>
+                    <button class="btn-reset" onclick="resetFilters()">Reset Filter</button>
+                </div>
+
+                <div class="table-container">
+                    <table id="ppks-table">
+                        <thead>
+                            <tr>
+                                <th>NIK</th>
+                                <th>Nama Warga</th>
+                                <th>Desa Asal</th>
+                                <th>Kategori PPKS</th>
+                                <th>Status</th>
+                                <th>Aksi Operasional</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- HALAMAN MANAJEMEN AKUN DESA (HANYA SUPER ADMIN) -->
+            <section id="page-akun" class="page-section">
+                <div class="page-header">
+                    <h1>Sistem Registrasi & Manajemen Akun Desa</h1>
+                    <p>Gunakan formulir ini untuk menerbitkan username akses khusus bagi petugas operator desa beserta kelengkapan data struktural.</p>
+                </div>
+
+                <div class="account-split-grid">
+                    <div class="analytics-box">
+                        <h3>🔑 Buat Akun Operator Desa Baru</h3>
+                        <form id="form-buat-akun" onsubmit="simpanAkunDesaBaru(event)" style="margin-top: 15px;">
+                            <div class="form-group" style="margin-bottom: 12px;">
+                                <label>Nama Wilayah Desa:</label>
+                                <input type="text" id="reg-desa-name" required placeholder="Contoh: Desa Sukamaju">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 12px;">
+                                <label>Nama Kepala Desa:</label>
+                                <input type="text" id="reg-kades-name" required placeholder="Nama Lengkap Kepala Desa">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 12px;">
+                                <label>Foto Kepala Desa:</label>
+                                <input type="file" id="reg-foto-kades" accept="image/*" required>
+                            </div>
+                            <hr style="margin: 15px 0; border: 0; border-top: 1px solid #cbd5e1;">
+                            <div class="form-group" style="margin-bottom: 12px;">
+                                <label>Username Akses Aplikasi:</label>
+                                <input type="text" id="reg-username" required placeholder="Contoh: ops_sukamaju">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 12px;">
+                                <label>Password Akses Desa:</label>
+                                <input type="password" id="reg-password" required placeholder="Sandi rahasia akun desa">
+                            </div>
+                            <hr style="margin: 15px 0; border: 0; border-top: 1px solid #cbd5e1;">
+                            <div class="form-group" style="margin-bottom: 12px;">
+                                <label>Nama Petugas / Operator (PJ):</label>
+                                <input type="text" id="reg-operator" required placeholder="Nama Lengkap Petugas">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 15px;">
+                                <label>Foto Penanggung Jawab / Operator (PJ):</label>
+                                <input type="file" id="reg-foto-pj" accept="image/*" required>
+                            </div>
+                            <hr style="margin: 15px 0; border: 0; border-top: 1px solid #cbd5e1;">
+                            <div class="form-group" style="margin-bottom: 15px;">
+                                <label>Sistem Verifikasi (Captcha):</label>
+                                <div style="display: flex; gap: 10px; margin-bottom: 8px;">
+                                    <div id="captcha-display-box" style="background: #cbd5e1; padding: 10px; border-radius: 6px; font-weight: bold; letter-spacing: 5px; font-style: italic; font-size: 18px; text-align: center; flex-grow: 1; user-select: none; color: #1e293b;">XXXXXX</div>
+                                    <button type="button" onclick="generateCaptchaDesa()" style="padding: 0 15px; background: #475569; color: white; border: none; border-radius: 6px; cursor: pointer;">🔄</button>
+                                </div>
+                                <input type="text" id="reg-captcha-input" required placeholder="Salin kode pengaman diatas">
+                            </div>
+                            <button type="submit" class="btn-add-main" style="width: 100%;">💾 Terbitkan Akun Desa</button>
+                        </form>
+                    </div>
+
+                    <div class="analytics-box">
+                        <h3>📋 Daftar Akun Terdaftar di Sistem</h3>
+                        <div class="table-container" style="margin-top: 15px; box-shadow: none; border: 1px solid #e2e8f0;">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Cakupan Wilayah</th>
+                                        <th>Kepala Desa</th>
+                                        <th>Operator (PJ) / Akses</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-account-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODAL DETAIL EVALUASI -->
+    <div id="verification-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-evaluasi-title">Detail & Log Evaluasi Berkas PPKS</h2>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="modal-id">
+                <div class="info-grid">
+                    <p><strong>Nama Lengkap:</strong> <span id="modal-nama">-</span></p>
+                    <p><strong>NIK:</strong> <span id="modal-nik">-</span></p>
+                    <p><strong>Asal Desa:</strong> <span id="modal-desa">-</span></p>
+                    <p><strong>No. HP / WA:</strong> <span id="modal-nohp">-</span></p>
+                    <p class="full-width"><strong>Kategori PPKS:</strong> <span id="modal-kategori">-</span></p>
+                    <p class="full-width"><strong>Alamat Lengkap:</strong> <span id="modal-alamat">-</span></p>
+                </div>
+                
+                <p style="margin-top: 15px; font-weight: bold; color: #3b82f6;">📷 Berkas Bukti Lapangan:</p>
+                <div class="photo-container-triple">
+                    <div class="photo-item"><span>Foto Rumah:</span><div class="img-wrapper"><img id="detail-foto-rumah" src="" alt="Rumah"></div></div>
+                    <div class="photo-item"><span>Foto Orang:</span><div class="img-wrapper"><img id="detail-foto-orang" src="" alt="Orang"></div></div>
+                    <div class="photo-item"><span>Foto KTP/KK:</span><div class="img-wrapper"><img id="detail-foto-ktp" src="" alt="KTP"></div></div>
+                </div>
+
+                <div class="form-group" id="container-catatan-admin" style="margin-top: 15px;">
+                    <label for="modal-catatan" style="font-weight: bold; color: #b91c1c;">📝 Catatan Evaluasi Alasan Dinsos:</label>
+                    <textarea id="modal-catatan" placeholder="Wajib diisi jika menolak berkas..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer" id="modal-action-footer"></div>
+        </div>
+    </div>
+
+    <!-- MODAL INPUT WARGA BARU -->
+    <div id="add-data-modal" class="modal-overlay">
+        <div class="modal-content" style="width: 700px;">
+            <div class="modal-header" style="background-color: #0f172a; color: white;">
+                <h2>➕ Input Data Ajuan PPKS Baru</h2>
+                <button class="close-btn" style="color: white;" onclick="closeAddModal()">&times;</button>
+            </div>
+            <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+                <form id="form-tambah-ppks" onsubmit="simpanDataBaru(event)">
+                    <div class="form-input-grid">
+                        <div class="form-group">
+                            <label>NIK Resmi Warga (16 Digit):</label>
+                            <input type="number" id="add-nik" required placeholder="Masukkan NIK 16 Angka">
+                        </div>
+                        <div class="form-group">
+                            <label>Nama Lengkap Warga:</label>
+                            <input type="text" id="add-nama" required placeholder="Sesuai KTP">
+                        </div>
+                        <div class="form-group">
+                            <label>Asal Desa Pengaju:</label>
+                            <select id="add-desa" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label>No. HP Aktif / WhatsApp:</label>
+                            <input type="tel" id="add-nohp" required placeholder="Contoh: 0812345...">
+                        </div>
+                        <div class="form-group" style="grid-column: span 2;">
+                            <label>Kategori Masalah Kesejahteraan (PPKS):</label>
+                            <select id="add-kategori" required></select>
+                        </div>
+                        <div class="form-group" style="grid-column: span 2;">
+                            <label>Alamat Rumah Detil:</label>
+                            <textarea id="add-alamat" required placeholder="Nama dusun, RT/RW, nomor jalan..." style="height: 50px;"></textarea>
+                        </div>
+                    </div>
+
+                    <hr style="margin: 20px 0; border: 0; border-top: 1px solid #cbd5e1;">
+                    <p style="font-weight: bold; margin-bottom: 10px; color: #475569;">📁 Upload Berkas Lampiran Syarat:</p>
+                    <div class="upload-grid-triple">
+                        <div class="upload-box">
+                            <label>1. Foto Rumah</label>
+                            <input type="file" id="add-foto-rumah" accept="image/*" required onchange="handleFilePreview(this, 'preview-rumah')">
+                            <div class="upload-preview" id="preview-rumah">Belum Ada</div>
+                        </div>
+                        <div class="upload-box">
+                            <label>2. Foto Kondisi Orang</label>
+                            <input type="file" id="add-foto-orang" accept="image/*" required onchange="handleFilePreview(this, 'preview-orang')">
+                            <div class="upload-preview" id="preview-orang">Belum Ada</div>
+                        </div>
+                        <div class="upload-box">
+                            <label>3. Foto KTP / KK</label>
+                            <input type="file" id="add-foto-ktp" accept="image/*" required onchange="handleFilePreview(this, 'preview-ktp')">
+                            <div class="upload-preview" id="preview-ktp">Belum Ada</div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer" style="padding: 15px 0 0 0; background: none;">
+                        <button type="button" class="btn-reset" onclick="closeAddModal()">Batal</button>
+                        <button type="submit" class="btn-success">💾 Daftarkan Warga</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
